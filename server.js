@@ -1,13 +1,38 @@
-import bcrypt from "bcrypt";
+const express = require('express');
+const dotenv = require('dotenv');
+const cors = require('cors');
+const connectDB = require('./config/db');
+const authRoutes = require('./routes/authRoutes');
+const jobRoutes = require('./routes/jobRoutes');
+const startReminderCron = require('./cron/reminderCron');
 
-const hashed = "$2a$10$zPJUgph5JbKjNuTWitJ.6O7Wuwg5kKMkRFUg2jv2YAW.Z0Jmkp/ji";
+// Load env vars
+dotenv.config();
 
-const password = "123456";
+// Connect to database
+connectDB();
 
-bcrypt.compare(password, hashed)
-  .then(result => {
-    console.log("Match:", result);
-  })
-  .catch(err => {
-    console.error(err);3
-  });
+// Initialize CRON jobs for email reminders
+if (process.env.NODE_ENV !== 'test') {
+  startReminderCron();
+}
+
+const app = express();
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/jobs', jobRoutes);
+
+app.get('/', (req, res) => {
+  res.send('API is running...');
+});
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+});
